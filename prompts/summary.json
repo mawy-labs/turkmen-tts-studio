@@ -1,0 +1,25 @@
+{
+  "total_prompts": 1560,
+  "batches": {
+    "1": 500,
+    "2": 500,
+    "3": 500,
+    "4": 60
+  },
+  "style_distribution_all": {
+    "warm": 1289,
+    "cheerful": 80,
+    "empathetic": 74,
+    "serious": 55,
+    "surprised": 62
+  },
+  "style_distribution_batch_01": {
+    "warm": 273,
+    "cheerful": 73,
+    "empathetic": 57,
+    "serious": 55,
+    "surprised": 42
+  },
+  "estimated_net_speech_minutes": 110.1,
+  "unique_char_trigrams": 4981
+}

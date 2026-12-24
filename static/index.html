@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Turkmen TTS Studio — 48 kHz Dataset Recorder</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --surface: #222227;
+      --surface-2: #2b2b32;
+      --border: #36363f;
+      --text: #f3f3f6;
+      --muted: #9a9aa6;
+      --accent: #3584e4;
+      --green: #33d17a;
+      --amber: #f6b73c;
+      --red: #f66151;
+      --purple: #c061cb;
+      --cyan: #4fd1c5;
+      --radius: 14px;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+      --sans: "Cantarell", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(53, 132, 228, 0.7);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand small {
+      color: var(--muted);
+      font-size: 12px;
+      display: block;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select, button {
+      font-family: inherit;
+      font-size: 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 11px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.06s;
+    }
+    select:hover, button:hover { border-color: #555564; background: #32323b; }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primary:hover { background: #4691ea; }
+    button.success { background: #1e7f4c; border-color: #2aa363; color: #fff; font-weight: 600; }
+    button.success:hover { background: #24945a; }
+    button.danger { background: #a82d24; border-color: #d9463b; color: #fff; font-weight: 600; }
+    button.danger:hover { background: #c4362c; }
+    button.ghost-on { border-color: var(--green); color: var(--green); }
+
+    /* Stats + Progress strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 13px;
+    }
+    .stat-card .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .stat-card .v { font-size: 18px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .stat-card .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .pbar {
+      height: 5px;
+      background: #141417;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .pbar > div {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      width: 0%;
+      transition: width 0.25s;
+    }
+
+    /* No-pop-filter tip bar */
+    .mic-tip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(53, 132, 228, 0.09);
+      border: 1px solid rgba(53, 132, 228, 0.28);
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      color: #d2e4fb;
+    }
+    .mic-tip strong { color: #fff; }
+
+    /* Live VU Meter bar */
+    .meter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .vu-wrap {
+      flex: 1 1 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .vu-track {
+      position: relative;
+      height: 16px;
+      background: #121215;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid #2e2e36;
+    }
+    .vu-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #27ae60 0%, #33d17a 68%, #f6b73c 86%, #f66151 96%);
+      transition: width 0.05s linear;
+    }
+    .vu-peak {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #ffffff;
+      left: 0%;
+      transition: left 0.05s linear;
+    }
+    .vu-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .leds {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .led {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #17171b;
+      color: var(--muted);
+      font-weight: 600;
+      min-width: 72px;
+      text-align: center;
+    }
+    .led.clip-on { background: rgba(246, 97, 81, 0.25); border-color: var(--red); color: #ff8c80; }
+    .led.pop-on { background: rgba(246, 183, 60, 0.25); border-color: var(--amber); color: #ffd479; }
+    .led.rec-on { background: rgba(246, 97, 81, 0.22); border-color: var(--red); color: #ff8c80; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+    /* Teleprompter Main Card */
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 28px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: relative;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .stage.recording {
+      border-color: var(--red);
+      box-shadow: 0 0 0 2px rgba(246, 97, 81, 0.25);
+    }
+
+    .stage-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .style-warm { background: rgba(53, 132, 228, 0.18); color: #7bb8ff; border: 1px solid rgba(53, 132, 228, 0.4); }
+    .style-cheerful { background: rgba(51, 209, 122, 0.18); color: #6ef0a6; border: 1px solid rgba(51, 209, 122, 0.4); }
+    .style-empathetic { background: rgba(192, 97, 203, 0.18); color: #e49bec; border: 1px solid rgba(192, 97, 203, 0.4); }
+    .style-serious { background: rgba(246, 97, 81, 0.18); color: #ff9a8f; border: 1px solid rgba(246, 97, 81, 0.4); }
+    .style-surprised { background: rgba(246, 183, 60, 0.18); color: #ffd67c; border: 1px solid rgba(246, 183, 60, 0.4); }
+
+    .id-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      background: #17171b;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+    .done-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(51, 209, 122, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(51, 209, 122, 0.35);
+    }
+
+    .acting-hint {
+      font-size: 14px;
+      color: #c8c8d4;
+      background: #1b1b20;
+      border-left: 3px solid var(--accent);
+      padding: 8px 13px;
+      border-radius: 6px;
+    }
+
+    .prompt-text {
+      font-size: clamp(26px, 3.2vw, 36px);
+      line-height: 1.42;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      padding: 14px 4px;
+      min-height: 110px;
+      display: flex;
+      align-items: center;
+    }
+    .edit-box {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 8px 0;
+    }
+    .edit-box.visible { display: flex; }
+    .edit-box textarea {
+      width: 100%;
+      min-height: 92px;
+      font-family: inherit;
+      font-size: 22px;
+      line-height: 1.4;
+      font-weight: 500;
+      background: #141418;
+      color: #ffffff;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+      resize: vertical;
+    }
+    .edit-box .edit-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Action Bar */
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    kbd {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      margin-left: 6px;
+    }
+
+    /* QA & Review Panel */
+    .qa-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .qa-panel.visible { display: flex; }
+    .qa-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .qa-status {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+    .qa-pass { background: rgba(51, 209, 122, 0.18); color: var(--green); border: 1px solid rgba(51, 209, 122, 0.38); }
+    .qa-warn { background: rgba(246, 183, 60, 0.18); color: var(--amber); border: 1px solid rgba(246, 183, 60, 0.4); }
+    .qa-fail { background: rgba(246, 97, 81, 0.2); color: #ff8c80; border: 1px solid rgba(246, 97, 81, 0.45); }
+
+    .metrics-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      background: #17171b;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+    .chip span { color: var(--muted); margin-right: 4px; }
+
+    .alert-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .alert-list li.err { color: #ff8c80; }
+    .alert-list li.warn { color: #ffd479; }
+
+    .asr-box {
+      background: #17171b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 13.5px;
+    }
+    .asr-box .asr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-family: var(--mono);
+    }
+    .asr-ok { color: var(--green); font-weight: 700; }
+    .asr-bad { color: var(--amber); font-weight: 700; }
+
+    audio {
+      width: 100%;
+      height: 36px;
+      filter: invert(0.92) hue-rotate(180deg);
+    }
+
+    /* Footer Filter / Toast */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .filter-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #272730;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.18s, transform 0.18s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-dot" id="brandDot"></div>
+        <div>
+          <h1>Turkmen TTS Studio</h1>
+          <small>Lossless 48 kHz · 24-bit · Multi-Style Piper / Matcha Pipeline</small>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <select id="micSelect" title="PipeWire Audio Input"></select>
+        <button id="monitorBtn" onclick="toggleMonitor()">Mic Monitor: OFF</button>
+        <button id="calBtn" onclick="jumpToCalibration()">Day-1 Calibration</button>
+        <button id="exportBtn" onclick="runExport()">Export Dataset</button>
+      </div>
+    </div>
+
+    <div class="mic-tip">
+      <div>
+        <strong>No-Pop-Filter Setup:</strong> Angle mic <strong>30–45° off-axis</strong> at <strong>18–22 cm</strong>, set Scarlett gain so loud speech peaks at <strong>-12 to -6 dB</strong>. Keep sessions to <strong>30–40 min/day</strong>.
+      </div>
+      <div style="font-family: var(--mono); font-size: 11.5px; color: #9ac6ff;" id="baselineBadge">
+        Baseline: not set
+      </div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-card">
+        <div class="k">Recorded Clips</div>
+        <div class="v"><span id="statCount">0</span> <span style="font-size:13px;color:var(--muted)" id="statTotal">/ 0</span></div>
+        <div class="pbar"><div id="statBar"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="k">Net Speech</div>
+        <div class="v"><span id="statMin">0.0</span> min</div>
+        <div class="sub">Target: 180–300 min (3–5h)</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">Style Mix (Clips)</div>
+        <div class="sub" id="statStyles" style="margin-top:4px; line-height:1.45; color: var(--text);">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">Queue Position</div>
+        <div class="v" id="statPos">0 / 0</div>
+        <div class="sub" id="statSession">Session: 0 accepted</div>
+      </div>
+    </div>
+
+    <div class="meter-panel">
+      <div class="vu-wrap">
+        <div class="vu-track">
+          <div class="vu-fill" id="vuFill"></div>
+          <div class="vu-peak" id="vuPeak"></div>
+        </div>
+        <div class="vu-scale">
+          <span>-60 dB</span><span>-36</span><span>-18 (ideal)</span><span>-6</span><span>0 dB</span>
+        </div>
+      </div>
+      <div class="leds">
+        <div class="led" id="dbReadout">--.- dB</div>
+        <div class="led" id="clipLed">CLIP</div>
+        <div class="led" id="popLed">PLOSIVE</div>
+        <div class="led" id="recLed">IDLE</div>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <div class="controls-row">
+        <select id="batchFilter" onchange="rebuildQueue()">
+          <option value="all">All Batches</option>
+          <option value="1" selected>Batch 1 (500 · Balanced)</option>
+          <option value="2">Batch 2 (500)</option>
+          <option value="3">Batch 3 (500)</option>
+          <option value="4">Batch 4</option>
+        </select>
+        <select id="styleFilter" onchange="rebuildQueue()">
+          <option value="all">All 5 Styles</option>
+          <option value="warm">Warm (0)</option>
+          <option value="cheerful">Cheerful (1)</option>
+          <option value="empathetic">Empathetic (2)</option>
+          <option value="serious">Serious (3)</option>
+          <option value="surprised">Surprised (4)</option>
+        </select>
+        <label><input type="checkbox" id="unrecordedOnly" checked onchange="rebuildQueue()" /> Unrecorded only</label>
+        <label><input type="checkbox" id="runAsrToggle" checked /> Auto Turkmen ASR check</label>
+      </div>
+      <div>Shortcuts: <kbd>Space</kbd> Rec/Stop · <kbd>Enter</kbd> Accept · <kbd>R</kbd> Redo · <kbd>P</kbd> Play · <kbd>E</kbd> Edit · <kbd>S</kbd> Skip</div>
+    </div>
+
+    <div class="stage" id="stageCard">
+      <div class="stage-meta">
+        <div class="meta-left">
+          <span class="pill style-warm" id="stylePill">WARM</span>
+          <span class="id-tag" id="promptIdTag">tk_00001</span>
+          <span class="id-tag" id="promptBatchTag">Batch 1</span>
+          <span class="done-badge" id="recordedBadge" style="display:none;">RECORDED</span>
+        </div>
+        <div class="controls-row">
+          <button onclick="prevPrompt()" title="Previous (Left Arrow)">← Prev</button>
+          <button onclick="nextPrompt()" title="Next (Right Arrow)">Next →</button>
+        </div>
+      </div>
+
+      <div class="acting-hint" id="actingHint">Loading prompts...</div>
+      <div class="prompt-text" id="promptText">...</div>
+      <div class="edit-box" id="editBox">
+        <textarea id="editInput" spellcheck="false"></textarea>
+        <div class="edit-actions">
+          <button class="primary" onclick="savePromptEdit()">Save Text <kbd>Ctrl+Enter</kbd></button>
+          <button onclick="cancelPromptEdit()">Cancel <kbd>Esc</kbd></button>
+          <span style="font-size:12px; color:var(--muted);">Saves directly to master_prompts.jsonl</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="action-group">
+          <button class="danger" id="recBtn" onclick="toggleRecord()">● Record <kbd>Space</kbd></button>
+          <button class="success" id="acceptBtn" onclick="acceptTake()" disabled>✓ Accept & Next <kbd>Enter</kbd></button>
+          <button id="redoBtn" onclick="redoTake()" disabled>↺ Redo <kbd>R</kbd></button>
+          <button id="playBtn" onclick="playDraft()" disabled>▶ Play <kbd>P</kbd></button>
+        </div>
+        <div class="action-group">
+          <button id="editBtn" onclick="openPromptEdit()">✎ Edit <kbd>E</kbd></button>
+          <button id="skipBtn" onclick="skipPrompt()">Skip <kbd>S</kbd></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="qa-panel" id="qaPanel">
+      <div class="qa-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="qa-status qa-pass" id="qaStatusBadge">PASS</span>
+          <span style="font-size:13px; color:var(--muted);" id="qaSummaryLine">Ready to accept</span>
+        </div>
+      </div>
+      <audio id="audioPlayer" controls></audio>
+      <div class="metrics-row" id="metricsRow"></div>
+      <ul class="alert-list" id="alertList"></ul>
+      <div class="asr-box" id="asrBox" style="display:none;">
+        <div class="asr-top">
+          <span>RESIDENT TURKMEN ASR CHECK</span>
+          <span id="asrScore"></span>
+        </div>
+        <div id="asrText"></div>
+      </div>
+      <div class="asr-box" id="calBox" style="display:none;">
+        <div class="asr-top">
+          <span>DAY-1 CALIBRATION COMPARISON</span>
+          <span id="calScore"></span>
+        </div>
+        <div id="calNotes"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STYLE_LABELS = {
+      warm: "0 · Warm / Conversational",
+      cheerful: "1 · Cheerful / Upbeat",
+      empathetic: "2 · Empathetic / Soft",
+      serious: "3 · Serious / Firm",
+      surprised: "4 · Surprised / Curious",
+    };
+
+    let allPrompts = [];
+    let recordedSet = new Set();
+    let skippedSet = new Set();
+    let queue = [];
+    let queueIdx = 0;
+    let currentPrompt = null;
+    let isRecording = false;
+    let isMonitoring = false;
+    let pendingTake = null;
+    let sessionAccepted = 0;
+    let plosiveHoldUntil = 0;
+    let clipHoldUntil = 0;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(txt || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    async function init() {
+      const data = await api("/api/init");
+      allPrompts = data.prompts || [];
+      recordedSet = new Set(data.recorded_ids || []);
+      skippedSet = new Set(data.skipped_ids || []);
+
+      const micSel = document.getElementById("micSelect");
+      micSel.innerHTML = "";
+      (data.sources || []).forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.name;
+        opt.textContent = s.label;
+        micSel.appendChild(opt);
+      });
+      micSel.onchange = async () => {
+        if (isMonitoring) {
+          await api("/api/monitor", { method: "POST", body: JSON.stringify({ enabled: true, device: selectedDevice() }) });
+          showToast("Switched mic input");
+        }
+      };
+
+      renderStats(data.stats);
+      rebuildQueue();
+
+      // Auto-start live monitor so user immediately sees Focusrite VU meter
+      if ((data.sources || []).length > 0) {
+        await setMonitor(true);
+      }
+      setInterval(pollMeter, 65);
+    }
+
+    function selectedDevice() {
+      const sel = document.getElementById("micSelect");
+      return sel.value || null;
+    }
+
+    async function setMonitor(on) {
+      const res = await api("/api/monitor", {
+        method: "POST",
+        body: JSON.stringify({ enabled: on, device: selectedDevice() }),
+      });
+      isMonitoring = !!res.active;
+      const btn = document.getElementById("monitorBtn");
+      btn.textContent = isMonitoring ? "Mic Monitor: ON" : "Mic Monitor: OFF";
+      btn.classList.toggle("ghost-on", isMonitoring);
+    }
+
+    async function toggleMonitor() {
+      await setMonitor(!isMonitoring);
+    }
+
+    function renderStats(stats) {
+      if (!stats) return;
+      document.getElementById("statCount").textContent = stats.recorded_count;
+      document.getElementById("statTotal").textContent = `/ ${stats.total_prompts}`;
+      document.getElementById("statMin").textContent = stats.net_speech_min.toFixed(1);
+      const pct = stats.total_prompts ? Math.min(100, (stats.recorded_count / stats.total_prompts) * 100) : 0;
+      document.getElementById("statBar").style.width = `${pct}%`;
+
+      const bs = stats.by_style || {};
+      const parts = ["warm", "cheerful", "empathetic", "serious", "surprised"]
+        .map(k => `${k}: ${bs[k] || 0}`);
+      document.getElementById("statStyles").textContent = parts.join(" · ");
+
+      const baseEl = document.getElementById("baselineBadge");
+      if (stats.has_baseline && stats.baseline) {
+        baseEl.textContent = `Day-1 Baseline: RMS ${stats.baseline.speech_rms_db} dB · Floor ${stats.baseline.noise_floor_db} dB`;
+      } else {
+        baseEl.textContent = "Day-1 Baseline: not set (click Day-1 Calibration first)";
+      }
+      document.getElementById("statSession").textContent = `Session: ${sessionAccepted} accepted`;
+    }
+
+    function rebuildQueue(keepId = null) {
+      const batchVal = document.getElementById("batchFilter").value;
+      const styleVal = document.getElementById("styleFilter").value;
+      const unrecOnly = document.getElementById("unrecordedOnly").checked;
+
+      queue = allPrompts.filter(p => {
+        if (p.batch === 0) return false;
+        if (batchVal !== "all" && String(p.batch) !== batchVal) return false;
+        if (styleVal !== "all" && p.style !== styleVal) return false;
+        if (unrecOnly && (recordedSet.has(p.id) || skippedSet.has(p.id))) return false;
+        return true;
+      });
+
+      if (keepId) {
+        const found = queue.findIndex(p => p.id === keepId);
+        queueIdx = found >= 0 ? found : Math.min(queueIdx, Math.max(0, queue.length - 1));
+      } else {
+        queueIdx = 0;
+      }
+      showPrompt(queue[queueIdx] || null);
+    }
+
+    function jumpToCalibration() {
+      const cal = allPrompts.find(p => p.id === "cal_0001");
+      if (cal) {
+        showPrompt(cal);
+        showToast("Calibration line loaded — read in your normal Day-1 voice");
+      }
+    }
+
+    function showPrompt(prompt) {
+      cancelPromptEdit();
+      currentPrompt = prompt;
+      pendingTake = null;
+      document.getElementById("qaPanel").classList.remove("visible");
+      document.getElementById("acceptBtn").disabled = true;
+      document.getElementById("redoBtn").disabled = true;
+      document.getElementById("playBtn").disabled = true;
+
+      if (!prompt) {
+        document.getElementById("promptText").textContent = "Bu filtrde ähli sözlemler ýazyldy! Indiki batch-y saýlaň.";
+        document.getElementById("actingHint").textContent = "Gaty gowy iş!";
+        document.getElementById("promptIdTag").textContent = "DONE";
+        document.getElementById("statPos").textContent = `${queue.length} / ${queue.length}`;
+        return;
+      }
+
+      const pill = document.getElementById("stylePill");
+      pill.className = `pill style-${prompt.style}`;
+      pill.textContent = prompt.id === "cal_0001" ? "CALIBRATION" : (STYLE_LABELS[prompt.style] || prompt.style);
+
+      document.getElementById("promptIdTag").textContent = prompt.id;
+      document.getElementById("promptBatchTag").textContent = prompt.batch === 0 ? "Daily Check" : `Batch ${prompt.batch} · ${prompt.category}`;
+      document.getElementById("actingHint").textContent = prompt.hint || "";
+      document.getElementById("promptText").textContent = prompt.text;
+      document.getElementById("recordedBadge").style.display = recordedSet.has(prompt.id) ? "inline-block" : "none";
+      document.getElementById("statPos").textContent = prompt.batch === 0 ? "CAL" : `${queueIdx + 1} / ${queue.length}`;
+
+      // If already recorded, allow instant playback of saved take
+      if (recordedSet.has(prompt.id) && prompt.id !== "cal_0001") {
+        const player = document.getElementById("audioPlayer");
+        player.src = `/api/audio/raw/${prompt.id}?t=${Date.now()}`;
+        document.getElementById("playBtn").disabled = false;
+      }
+    }
+
+    function prevPrompt() {
+      if (isRecording || !queue.length) return;
+      queueIdx = Math.max(0, queueIdx - 1);
+      showPrompt(queue[queueIdx]);
+    }
+
+    function nextPrompt() {
+      if (isRecording || !queue.length) return;
+      queueIdx = Math.min(queue.length - 1, queueIdx + 1);
+      showPrompt(queue[queueIdx]);
+    }
+
+    async function toggleRecord() {
+      if (!currentPrompt) return;
+      if (!isRecording) {
+        await startRecord();
+      } else {
+        await stopRecord();
+      }
+    }
+
+    async function startRecord() {
+      if (!currentPrompt) return;
+      pendingTake = null;
+      document.getElementById("qaPanel").classList.remove("visible");
+      document.getElementById("acceptBtn").disabled = true;
+      document.getElementById("redoBtn").disabled = true;
+      document.getElementById("playBtn").disabled = true;
+
+      await api("/api/record/start", {
+        method: "POST",
+        body: JSON.stringify({ prompt_id: currentPrompt.id, device: selectedDevice() }),
+      });
+      isRecording = true;
+      document.getElementById("stageCard").classList.add("recording");
+      const btn = document.getElementById("recBtn");
+      btn.innerHTML = '■ Stop <kbd>Space</kbd>';
+    }
+
+    async function stopRecord() {
+      if (!isRecording || !currentPrompt) return;
+      isRecording = false;
+      document.getElementById("stageCard").classList.remove("recording");
+      const btn = document.getElementById("recBtn");
+      btn.disabled = true;
+      btn.textContent = "Analyzing QA + ASR...";
+
+      try {
+        const res = await api("/api/record/stop", {
+          method: "POST",
+          body: JSON.stringify({
+            prompt_id: currentPrompt.id,
+            run_asr: document.getElementById("runAsrToggle").checked,
+            keep_monitor: true,
+          }),
+        });
+        pendingTake = res;
+        renderQA(res);
+      } catch (e) {
+        showToast("Recording error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '● Record <kbd>Space</kbd>';
+      }
+    }
+
+    function renderQA(res) {
+      const panel = document.getElementById("qaPanel");
+      panel.classList.add("visible");
+      const qa = res.qa || {};
+      const asr = res.asr || {};
+
+      const badge = document.getElementById("qaStatusBadge");
+      const st = qa.status || "fail";
+      badge.className = `qa-status qa-${st}`;
+      badge.textContent = st === "pass" ? "CLEAN PASS" : (st === "warn" ? "CHECK WARNINGS" : "REDO NEEDED");
+
+      document.getElementById("qaSummaryLine").textContent =
+        st === "pass"
+          ? "Studio-clean take — hit Enter to accept & move on"
+          : (st === "warn" ? "Listen back (P) or Redo (R) if needed" : "Hit R or Space to re-record");
+
+      if (res.audio_url) {
+        const player = document.getElementById("audioPlayer");
+        player.src = res.audio_url;
+        document.getElementById("playBtn").disabled = false;
+      }
+      document.getElementById("redoBtn").disabled = false;
+      document.getElementById("acceptBtn").disabled = !res.ok || st === "fail";
+
+      const pops = (qa.plosives || []).length;
+      document.getElementById("metricsRow").innerHTML = [
+        `Speech: ${qa.speech_s ?? 0}s`,
+        `Peak: ${qa.peak_db ?? "--"} dB`,
+        `RMS: ${qa.speech_rms_db ?? "--"} dB`,
+        `Floor: ${qa.noise_floor_db ?? "--"} dB`,
+        `SNR: ${qa.snr_db ?? "--"} dB`,
+        `Plosives: ${pops}`,
+      ].map(m => {
+        const [k, v] = m.split(": ");
+        return `<div class="chip"><span>${k}:</span>${v}</div>`;
+      }).join("");
+
+      const alerts = document.getElementById("alertList");
+      alerts.innerHTML = "";
+      (qa.errors || []).forEach(msg => {
+        const li = document.createElement("li");
+        li.className = "err";
+        li.textContent = "✖ " + msg;
+        alerts.appendChild(li);
+      });
+      (qa.warnings || []).forEach(msg => {
+        const li = document.createElement("li");
+        li.className = "warn";
+        li.textContent = "⚠ " + msg;
+        alerts.appendChild(li);
+      });
+
+      const asrBox = document.getElementById("asrBox");
+      if (asr && asr.available) {
+        asrBox.style.display = "block";
+        const sc = document.getElementById("asrScore");
+        sc.className = asr.ok ? "asr-ok" : "asr-bad";
+        sc.textContent = `Match ${asr.match_pct}% (CER ${asr.cer}) · ${asr.inference_ms ?? "?"} ms`;
+        document.getElementById("asrText").textContent = asr.transcript || "(empty)";
+      } else {
+        asrBox.style.display = "none";
+      }
+
+      const calBox = document.getElementById("calBox");
+      if (res.calibration) {
+        calBox.style.display = "block";
+        const c = res.calibration;
+        const sc = document.getElementById("calScore");
+        sc.className = c.matched ? "asr-ok" : "asr-bad";
+        sc.textContent = c.matched ? "MATCHES DAY 1" : "DRIFT DETECTED";
+        document.getElementById("calNotes").textContent = c.matched
+          ? `RMS ${c.rms_diff_db >= 0 ? "+" : ""}${c.rms_diff_db} dB · Tilt ${c.tilt_diff_db >= 0 ? "+" : ""}${c.tilt_diff_db} dB · Floor ${c.floor_diff_db >= 0 ? "+" : ""}${c.floor_diff_db} dB`
+          : c.notes.join(" | ");
+      } else {
+        calBox.style.display = "none";
+      }
+    }
+
+    async function acceptTake() {
+      if (!currentPrompt || !pendingTake || !pendingTake.ok) return;
+      const res = await api("/api/accept", {
+        method: "POST",
+        body: JSON.stringify({
+          prompt_id: currentPrompt.id,
+          qa: pendingTake.qa,
+          asr: pendingTake.asr,
+        }),
+      });
+      if (currentPrompt.id === "cal_0001") {
+        renderStats(res.stats);
+        showToast("Day-1 Calibration saved! Jumping into Batch 1...");
+        rebuildQueue();
+        return;
+      }
+      recordedSet.add(currentPrompt.id);
+      sessionAccepted += 1;
+      renderStats(res.stats);
+      showToast(`Saved ${currentPrompt.id} (${pendingTake.qa.speech_s}s)`);
+
+      if (document.getElementById("unrecordedOnly").checked) {
+        queue.splice(queueIdx, 1);
+        if (queueIdx >= queue.length) queueIdx = Math.max(0, queue.length - 1);
+      } else {
+        queueIdx = Math.min(queue.length - 1, queueIdx + 1);
+      }
+      showPrompt(queue[queueIdx] || null);
+    }
+
+    function redoTake() {
+      if (!currentPrompt || isRecording) return;
+      startRecord();
+    }
+
+    function playDraft() {
+      const player = document.getElementById("audioPlayer");
+      if (player.src) {
+        player.currentTime = 0;
+        player.play();
+      }
+    }
+
+    async function skipPrompt() {
+      if (!currentPrompt || isRecording || currentPrompt.id === "cal_0001") return;
+      const res = await api("/api/skip", {
+        method: "POST",
+        body: JSON.stringify({ prompt_id: currentPrompt.id }),
+      });
+      skippedSet.add(currentPrompt.id);
+      renderStats(res.stats);
+      showToast(`Skipped ${currentPrompt.id}`);
+      if (document.getElementById("unrecordedOnly").checked) {
+        queue.splice(queueIdx, 1);
+        if (queueIdx >= queue.length) queueIdx = Math.max(0, queue.length - 1);
+      } else {
+        queueIdx = Math.min(queue.length - 1, queueIdx + 1);
+      }
+      showPrompt(queue[queueIdx] || null);
+    }
+
+    async function runExport() {
+      const btn = document.getElementById("exportBtn");
+      btn.disabled = true;
+      btn.textContent = "Exporting...";
+      try {
+        const res = await api("/api/export", { method: "POST" });
+        if (res.ok) {
+          showToast("Exported Piper + Matcha + 24k datasets!");
+        } else {
+          showToast("Export failed: " + (res.error || "unknown"));
+        }
+      } catch (e) {
+        showToast("Export error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Export Dataset";
+      }
+    }
+
+    async function pollMeter() {
+      try {
+        const m = await api("/api/meter");
+        const rmsPct = Math.max(0, Math.min(100, ((m.rms_db + 60) / 60) * 100));
+        const peakPct = Math.max(0, Math.min(100, ((m.peak_db + 60) / 60) * 100));
+        document.getElementById("vuFill").style.width = `${rmsPct}%`;
+        document.getElementById("vuPeak").style.left = `${Math.min(99, peakPct)}%`;
+        document.getElementById("dbReadout").textContent = m.active ? `${m.peak_db.toFixed(1)} dB` : "OFF";
+
+        const now = Date.now();
+        if (m.clip) clipHoldUntil = now + 900;
+        if (m.plosive_now) plosiveHoldUntil = now + 700;
+
+        document.getElementById("clipLed").classList.toggle("clip-on", now < clipHoldUntil);
+        document.getElementById("popLed").classList.toggle("pop-on", now < plosiveHoldUntil);
+
+        const recLed = document.getElementById("recLed");
+        recLed.classList.toggle("rec-on", !!m.recording);
+        recLed.textContent = m.recording ? `REC ${m.rec_elapsed_s.toFixed(1)}s` : (m.active ? "READY" : "IDLE");
+      } catch (_) {}
+    }
+
+    function openPromptEdit() {
+      if (!currentPrompt || isRecording) return;
+      document.getElementById("promptText").style.display = "none";
+      const box = document.getElementById("editBox");
+      box.classList.add("visible");
+      const inp = document.getElementById("editInput");
+      inp.value = currentPrompt.text;
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+
+    function cancelPromptEdit() {
+      const box = document.getElementById("editBox");
+      if (box) box.classList.remove("visible");
+      const pt = document.getElementById("promptText");
+      if (pt) pt.style.display = "flex";
+    }
+
+    async function savePromptEdit() {
+      if (!currentPrompt) return;
+      const inp = document.getElementById("editInput");
+      const text = inp.value.trim();
+      if (!text) {
+        showToast("Prompt text cannot be empty");
+        return;
+      }
+      try {
+        const res = await api("/api/prompt/edit", {
+          method: "POST",
+          body: JSON.stringify({ prompt_id: currentPrompt.id, text }),
+        });
+        currentPrompt.text = res.prompt.text;
+        const idxAll = allPrompts.findIndex(p => p.id === currentPrompt.id);
+        if (idxAll >= 0) allPrompts[idxAll].text = res.prompt.text;
+        document.getElementById("promptText").textContent = currentPrompt.text;
+        cancelPromptEdit();
+        showToast(`Updated ${currentPrompt.id}`);
+      } catch (e) {
+        showToast("Save error: " + e.message);
+      }
+    }
+
+    document.getElementById("editInput").addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        cancelPromptEdit();
+      } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        savePromptEdit();
+      }
+    });
+
+    // Keyboard workflow
+    window.addEventListener("keydown", (e) => {
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        toggleRecord();
+      } else if (e.code === "Enter") {
+        if (!isRecording && pendingTake && pendingTake.ok && pendingTake.qa?.status !== "fail") {
+          e.preventDefault();
+          acceptTake();
+        }
+      } else if (e.key === "e" || e.key === "E") {
+        if (!isRecording) {
+          e.preventDefault();
+          openPromptEdit();
+        }
+      } else if (e.key === "r" || e.key === "R") {
+        if (!isRecording) {
+          e.preventDefault();
+          redoTake();
+        }
+      } else if (e.key === "p" || e.key === "P") {
+        if (!isRecording) {
+          e.preventDefault();
+          playDraft();
+        }
+      } else if (e.key === "s" || e.key === "S") {
+        if (!isRecording) {
+          e.preventDefault();
+          skipPrompt();
+        }
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        prevPrompt();
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        nextPrompt();
+      }
+    });
+
+    init().catch(err => {
+      document.getElementById("promptText").textContent = "Server init error: " + err.message;
+    });
+  </script>
+</body>
+</html>

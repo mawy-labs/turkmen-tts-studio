@@ -1,0 +1,17 @@
+# Local recordings, takes and exported datasets (never publish personal audio)
+recordings/
+exports/
+
+# Python caches / environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local manifests / private data sources
+data/
+
+# OS / editor noise
+.DS_Store
+*.swp
