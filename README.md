@@ -68,6 +68,16 @@ Environment variables:
 
 To regenerate prompts from local manifests, place `common_voice_27.jsonl` and `turkmen_emotions.jsonl` under `data/` (or set `TTS_CV_MANIFEST` / `TTS_EMO_MANIFEST`) and run `python3 build_prompts.py`. `prompts/` contains text only and no personal data.
 
+## License & Prompt Provenance
+
+- **Code & tooling** (`studio_server.py`, `static/`, `audio_qa.py`, `export_dataset.py`, `piper_phonemizer_tk.py`, `build_prompts.py`, `start_studio.sh`) is licensed under the **Apache License 2.0** — see [`LICENSE`](LICENSE). Copyright 2026 Mawy Labs contributors.
+- **Prompt text** in `prompts/` (1,560 prompts + 1 daily calibration line) comes from three sources:
+  - **155 curated prompts + 1 calibration line** — original Turkmen text written by Mawy Labs contributors, included under Apache-2.0.
+  - **1,264 sentences from Mozilla Common Voice 27 (Turkmen)** — CC0 1.0 public-domain dedication.
+  - **141 emotion-tagged sentences** — cleaned sentence splits of `given_line` texts from **Basis Global Emotions (`tk-TM`)**, published by Basis. These are **not** CC0 and **not** covered by Apache-2.0; they remain subject to the [Basis Data License 1.0](https://huggingface.co/datasets/basis-ai/basis-global-emotions/blob/main/LICENSE), which permits research and commercial model training but restricts redistribution of source line texts. Obtain any required access or license directly from Basis. Attribution: "Developed using Basis Global Emotions, published by Basis."
+
+No audio recordings, studio takes, exported datasets, local source manifests, or RHVoice `.fst`/dictionary data are included in this repository. Questions about licensing or provenance are welcome in [Mawy Labs Discussions](https://github.com/orgs/mawy-labs/discussions).
+
 ## Notes
 
 - Proprietary RHVoice Turkmen language data (`.fst` files / dictionary) is **not** bundled; supply it locally if you want long-vowel expansion.
