@@ -39,6 +39,8 @@ pip install fastapi uvicorn numpy pydantic
 # open http://127.0.0.1:8787
 ```
 
+New to recording? [Record your first line](#record-your-first-line) before working through a batch.
+
 Environment variables:
 
 | Variable | Default | Meaning |
@@ -48,6 +50,39 @@ Environment variables:
 | `SES_ASR_SOCKET` | `~/.cache/ses-agent/asr.sock` | Optional resident ASR worker socket for transcript QA |
 | `TTS_CV_MANIFEST` | `./data/common_voice_27.jsonl` | Source manifest for `build_prompts.py` only |
 | `TTS_EMO_MANIFEST` | `./data/turkmen_emotions.jsonl` | Source manifest for `build_prompts.py` only |
+
+## Record your first line
+
+1. **Set up the room.** Turn off noisy fans and silence notifications. Use a
+   48 kHz microphone input on the Linux machine running the studio. Check that
+   `parecord` is available, then follow the [quick start](#quick-start).
+   If you set `TTS_STUDIO_PORT`, use that port in place of `8787`.
+2. **Check the meter.** Select your microphone at the top of the page. If
+   **Mic Monitor** is off, click it. Speak a little louder than usual and
+   adjust the input gain until peaks sit between −12 and −6 dB. Without a
+   pop filter, keep the mic 18–22 cm away and angle it 30–45° to the side.
+   If you have no local speech recognition worker, uncheck **Auto Turkmen ASR check**.
+3. **Calibrate each day.** Click **Day-1 Calibration**. Press **Space** to
+   record, wait about 0.2 seconds, then read the line in your normal voice.
+   Wait another 0.2 seconds and press **Space** to stop. Use **Play** (`P`)
+   to listen. **Accept & Next** (`Enter`) saves the first clean calibration as
+   your baseline. On later days, **DRIFT DETECTED** means you should check
+   the room, mic position and gain against that first session.
+4. **Try a prompt.** Read the style hint before pressing **Space**. Avoid long
+   pauses mid-sentence. Stop and listen for noise, distortion or missing words.
+   For **CHECK WARNINGS**, review the message and replay the draft.
+   For **REDO NEEDED**, fix the problem first. Lower the gain for clipping,
+   or wait for background noise to pass. **Redo** (`R`) starts recording
+   immediately and replaces the draft when you stop.
+5. **Keep the take.** Choose **Accept & Next** when it sounds right. The draft
+   moves from `recordings/drafts/` to `recordings/raw_48k/` and the take is
+   logged in `recordings/takes.jsonl`. Calibration files stay in
+   `recordings/calibration/`. You can stop after one line. If the meter stays
+   flat or drift persists, ask for help with the warning text before continuing.
+
+**Export Dataset** prepares the training and validation files described below
+from accepted takes. Both `recordings/` and `exports/` are local and ignored by
+Git. Keep your audio out of commits and issue reports.
 
 ## Recording and export
 
